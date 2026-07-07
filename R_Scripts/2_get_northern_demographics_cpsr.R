@@ -29,30 +29,35 @@ on_population<-get_census("CA21", level="DA", regions=list(PR="35"))
 names(da_geometry)
 names(on_population)
 northern<-st_transform(northern, crs=st_crs(da_geometry))
-
+names(northern)
+names(da_geometry)
+names(on_population)
 da_geometry %>% 
   left_join(., on_population, by=c("DAUID"="GeoUID"))->da_data
-northern %>% 
-  rename(Population_source=Population)->northern
+names(northern)
+names(da_data)
+# northern %>%
+#   rename(Population_real=Population)->northern
+names(da_data)
 northern_tongfen<-tongfen_estimate(target=northern, source=da_data, meta=meta, na.rm=T)
 view(northern_tongfen)
+names(northern_tongfen)
 #Calculate Error Percent
 northern_tongfen %>% 
-  mutate(error_percent=(Population/Population_source)/Population_source) %>% 
+  mutate(error_percent=(Population/population_real)/population_real) %>% 
   ggplot(., aes(y=fct_reorder(ENGLISH_NA, error_percent), x=error_percent))+geom_col()+
   labs(x="Percent Error", y="District")
 #view(northern_tongfen)
 #now get rest of demographigcs
-vars<-c("francophones"="v_CA21_1186",
-        'phds'="v_CA21_5910" ,
-        'age'="v_CA21_386", 
-        'income'="v_CA21_915", 
+vars<-c("visible"="v_CA21_4875",
+        "unemployed"="v_CA21_6501",
+        'not_in_labour_force'='v_CA21_6504',
         'density'='v_CA21_6',
         'gini'='v_CA21_1140',
-        'unemployed'='v_CA21_6501',
-        'not_in_labour_force'='v_CA21_6504',
-        'post_secondary_certificate_diploma_degree'='v_CA21_5826',
-        'visible_minority'='v_CA21_4875')
+  "francophones"="v_CA21_1186",
+  'post_secondary_certificate_diploma_degree'='v_CA21_5874',
+  'average_household_income'="v_CA21_915",         'average_age'="v_CA21_386", 
+  'hh_30'="v_CA21_4291" )
 meta_vars<-meta_for_ca_census_vectors(vectors=vars)
 meta_vars
 #Now get the census data for the demographic varirables
@@ -67,3 +72,10 @@ da_geometry %>%
 on_da_tongfen<-tongfen_estimate(northern, on_vars_data, meta=meta_vars, na.rm=T)
 
 
+#non_northern_data$FED<-as.numeric(non_northern_data$FED)
+# on_da_tongfen %>%   #Drop the geometry e.g. the boudnaries of each dist
+#   st_drop_geometry() %>% 
+#   select(ED_ID, Name=2,northern, Population=7, Visible=8, Unemployed=9, `Not Labour Force`=10,Density=11, Francophones=13, Certificate=14,`Average Income`=15 ,Age=16, `Spending 30% or more of income on shelter costs`=17) %>% 
+#   bind_rows(non_northern_data)->on_demographics
+# on_demographics %>% view()
+# on_demographics$ED_ID
