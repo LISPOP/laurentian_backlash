@@ -1,4 +1,4 @@
-source(here::here("R_Scripts/2_get_northern_demographics.R"))
+source(here::here("R_Scripts/2_get_northern_demographics_cpsr.R"))
 #on_da_tongfen %>% view()
 #This gets the federal electoral district metadata
 fed_on_meta<-get_statcan_wds_metadata("2021", level="FED", version="1.3")
@@ -17,13 +17,17 @@ fed_on %>%
 #Now find the FED codes
 #They are the last 5 didigts of the DGUID
 fed_on$FED<-str_sub(fed_on$ID, -5)
-on %>% filter(northern!=1) %>% 
-  distinct(FED, ElectoralDistrictName)->non_northern
-names(fed_on)
-head(fed_on)
-fed_on$ID
-fed_on %>% 
-  filter(FED %in% non_northern$FED)->non_northern_dguid
+names(on)
+head(on)
+#We want the federal ridings that are NOT among the 14 northern ridings.
+#Filtering by fed_code here would be unreliable - fed_code comes from a name-matched join in
+#1_data_import.R that is missing or wrong for several ridings (including some northern ones).
+#Instead we derive each federal riding's Elections Ontario ED_ID directly (last 3 digits of FED,
+#i.e. the "35" Ontario prefix stripped - see 2_get_northern_demographics_cpsr.R) and exclude the
+#ED_IDs already covered by the northern shapefile data (`northern$ED_ID`).
+fed_on %>%
+  mutate(ED_ID=as.numeric(str_sub(FED, -3))) %>%
+  filter(!ED_ID %in% northern$ED_ID)->non_northern_dguid
 non_northern_dguid$ID
 #Look for income
 fed_on_meta %>% 
@@ -35,10 +39,11 @@ fed_on_meta %>%
 
 fed_on_meta %>% 
   filter(`Codelist en`=="Characteristic") %>% 
-  filter(str_detect(en, "Average")) 
+  filter(str_detect(en, "visible")) 
 
 #Get Visible Minority
 visible<-get_statcan_wds_data(DGUIDs=non_northern_dguid$ID, members=1670, gender="Total", version="1.3")
+
 #Unemployed
 fed_on_meta %>% 
   filter(`Codelist en`=="Characteristic") %>% 
@@ -67,7 +72,7 @@ fed_on_meta %>%
 post_secondary_certificate<-get_statcan_wds_data(DGUIDs=non_northern_dguid$ID, members=2017, gender="Total", version="1.3")
 # Income
 average_household_income<-get_statcan_wds_data(DGUIDs=non_northern_dguid$ID, members=238, gender="Total", version="1.3")
-average_household_income
+average_household_income %>% view()
 #Average_age
 average_age<-get_statcan_wds_data(DGUIDs=non_northern_dguid$ID, members=39, gender="Total", version="1.3")
 #Population
@@ -77,6 +82,7 @@ fed_on_meta %>%
   filter(str_detect(en, "30%"))
 #Housing Costs
 hh_30<-get_statcan_wds_data(DGUIDs=non_northern_dguid$ID, members=1453, gender="Total", version="1.3")
+
 # non_northern_dguid$ID %>%
 #   map(., function(x){
 #    # Sys.sleep(2)
@@ -123,7 +129,7 @@ hh_30<-get_statcan_wds_data(DGUIDs=non_northern_dguid$ID, members=1453, gender="
 # load(here("data/non_northern_francophones.rds"))
 # load(here("data/non_northern_average_age.rds"))
 visible %>% 
-  bind_rows(gini, francophones, unemployed, not_labour_force, density, post_secondary_certificate, average_age, average_household_income, population)->non_northern_data
+  bind_rows(gini, francophones, unemployed, not_labour_force, density, post_secondary_certificate, average_age, average_household_income, population, hh_30)->non_northern_data
 # non_northern_data %>% 
 #   mutate(Variable=case_when(
 #     CHARACTERISTIC==1670~"Visible",
@@ -146,10 +152,38 @@ visible %>%
 #     CHARACTERISTIC==238~"income",
 #     CHARACTERISTIC==238~"income"
 #   ))->non_northern_data
-non_northern_data %>% 
-  select(CHARACTERISTIC_NAME,Value=OBS_VALUE, DGUID=REF_AREA) %>% 
-  pivot_wider(., names_from=c("CHARACTERISTIC_NAME"), values_from=c("Value")) %>% 
-  mutate(FED=str_sub(DGUID, -5)) %>% 
-  rename(`Visible`=2, `Gini`=3, `French`=4, `Unemployed`=5,`Not Labour Force`=6,`Density`=7, `Certificate`=8,`Age`=9, `Average Income`=10,Population=11)->non_northern_data
 
+non_northern_data %>%
+  select(CHARACTERISTIC_NAME,Value=OBS_VALUE, DGUID=REF_AREA) %>%
+  pivot_wider(., names_from=c("CHARACTERISTIC_NAME"), values_from=c("Value")) %>%
+  mutate(FED=str_sub(DGUID, -5)) %>%
+  rename(`Visible`=2, `Gini`=3, `Francophones`=4, `Unemployed`=5,`Not Labour Force`=6,`Density`=7, `Certificate`=8,`Age`=9, `Average Income`=10,Population=11)->non_northern_data
+
+#Elections Ontario's ED_ID (and ElectoralDistrictNumber in the election results) is just the
+#federal DGUID/FED code with the "35" (Ontario) province prefix stripped, since Ontario adopted
+#the federal boundaries in the 2013 redistribution. Deriving it this way avoids relying on the
+#name-matched `fed_code` join in 1_data_import.R, which is incomplete/unreliable for several ridings.
+non_northern_data %>%
+  mutate(ED_ID=as.numeric(str_sub(FED, -3)))->non_northern_data
+
+#Combine with the northern demographics (built via the tongfen estimation in
+#2_get_northern_demographics_cpsr.R) into a single province-wide demographics table keyed on ED_ID.
+#`northern` is left out here - `on` already carries its own reliable northern flag from the
+#named riding list in 1_data_import.R, so we don't want a second, differently-sourced copy.
+on_da_tongfen %>%
+  st_drop_geometry() %>%
+  select(ED_ID, Name=ENGLISH_NA, Population=population_real,
+         Visible=visible, Unemployed=unemployed, `Not Labour Force`=not_in_labour_force,
+         Density=density, Gini=gini, Francophones=francophones,
+         Certificate=post_secondary_certificate_diploma_degree,
+         `Average Income`=average_household_income, Age=average_age,
+         `Spending 30% or more of income on shelter costs`=hh_30) %>%
+  bind_rows(non_northern_data)->on_demographics
+
+#Need to get the ED_ID
+
+on %>% 
+  filter(Date==2022) %>% 
+  select(ElectoralDistrictName,ElectoralDistrictNumber, fed_code) %>% 
+  left_join(., non_northern_data,by=join_by("fed_code"=="FED")) %>% view()
 
