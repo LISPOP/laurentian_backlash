@@ -17,7 +17,7 @@ library(cancensus)
 library(tongfen)
 #set_cancensus_api_key('', install=T)
 #Run this command to be sure your cancensus api key has been set
-#show_cancensus_api_key('')
+#show_cancensus_api_key()
 #To avoid difficulties with large file storage
 # set the cache_path to be OUTSIDE THIS PROJECT'S FOLDERS; I.E. SOMEWHERE ELSE ON YOUR HARD DRIVE
 #set_cancensus_cache_path(cache_path = "YOUR_OWN_FOLDER")
@@ -326,6 +326,8 @@ fed %>% filter(str_detect(ElectoralDistrictName, "Orlé"))%>% filter(fedcreate==
 #   filter(str_detect(ElectoralDistrictName, "Barrie")) %>% view()
 # Convert on to Title Case
 # 
+
+
 on %>% left_join(., select(fed, -ElectoralDistrictNameFrench)) %>%
   filter(fedcreate==2013) %>%
   select(fed_code=id, ElectoralDistrictName, Date, northern) %>%
@@ -525,4 +527,4 @@ ontario11 %>%
   left_join(.,on11, c("ED_ID"="ElectoralDistrictNumber")) %>% 
   select(ED_ID, ElectoralDistrictName, geometry) %>% 
   distinct()->ontario11
-
+#source(here("R_Scripts/1a_import_poll_results.R"))

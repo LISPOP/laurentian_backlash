@@ -3,7 +3,7 @@
 # import the ontario voting results, the ontario riding boundaries
 # gets the non-northern demographics from statistics canada and estimates the demographics
 # on the northern districts
-source("R_Scripts/2_get_non_northern_demographics.R")
+source("R_Scripts/2_get_non_northern_demographics_cpsr.R")
 
 #I have waited a long time to do this. 
 # This is the object created by the tongfen procedure

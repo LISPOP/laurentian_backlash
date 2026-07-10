@@ -19,17 +19,11 @@ on22_poll_boundary<-read_sf(tmp2)
 # on18_poll<-st_read(here('data/poll_boundaries/Polling Division Shapefile - 2018 General Election/'))
 # on22_poll<-st_read(here('data/poll_boundaries/Polling Division Shapefile - 2022 General Election/'))
 head(on18_poll_boundary)
-on18_poll_boundary %>% 
-  filter(ED_NAME_EN=="Sudbury") %>% 
-  nrow()
-on22_poll %>% 
-  filter(ED_NAME_EN=="Sudbury") %>% 
-  nrow()
-on22_poll$PD_LABEL
-on22_poll$PD_NUMBER
+# on18_poll_boundary %>% 
+#   filter(ED_NAME_EN=="Sudbury") %>% 
+#   nrow()
+
 library(tidyverse)
-glimpse(on18_poll)
-st_crs(on18_poll)
 on18_poll_boundary %>% 
   mutate(Year=rep(2018, nrow(.))) %>% 
   filter(ED_NAME_EN=="Sudbury")->sudbury18_poll_boundary
@@ -42,11 +36,11 @@ sudbury18_poll_boundary %>%
 sudbury_poll_boundary %>% 
   select(Year,PD_NUMBER) %>% 
   group_by(Year) %>% 
-  count(PD_NUMBER) %>% view()
-ggplot(sudbury_poll_bounadry)+
-  geom_sf(data=filter(on_poll, Year=="2018"), col="darkgreen", fill=NA)+
-  geom_sf(data=filter(on_poll, Year=="2022"), col="darkred", fill=NA)+
-  theme_minimal()
+  count(PD_NUMBER)
+# ggplot(sudbury_poll_boundary)+
+#   geom_sf(data=filter(on_poll, Year=="2018"), col="darkgreen", fill=NA)+
+#   geom_sf(data=filter(on_poll, Year=="2022"), col="darkred", fill=NA)+
+#   theme_minimal()
 
 #install.packages("tidygeocoder")
 library(tidygeocoder)
@@ -59,9 +53,9 @@ laurentian <- st_as_sf(laurentian, coords=c('long', 'lat'), crs = "WGS84")
 
 sf_use_s2(FALSE)
 #install.packages("lwgeom")
-sudbury_poll_boundary$distance<-as.vector(st_distance(laurentian, st_transform(on_poll, st_crs(laurentian))))
-
-
+nrow(sudbury_poll_boundary)
+head(sudbury_poll_boundary)
+sudbury_poll_boundary$distance<-as.vector(st_distance(laurentian, st_transform(sudbury_poll_boundary, st_crs(laurentian))))
 
 # Read in poll level results
 on22_poll_results<-read.csv(here("data/poll_level_results/Poll Level Results_2022.csv"))
@@ -98,7 +92,7 @@ sudbury_poll_results %>%
   ))->sudbury_poll_results
 sudbury_poll_results %>% 
   filter(!is.na(PD_NUMBER)) %>% 
-  select(PollCategory, PollNumber, PD_NUMBER) %>% view()
+  select(PollCategory, PollNumber, PD_NUMBER)
 
 #
 
@@ -128,7 +122,7 @@ group_by(Year, PollNumber) %>%
 sudbury_polls %>% 
   filter(Party=="PC") %>% 
   ggplot(., aes(x=distance, y=Percent))+geom_point()+facet_wrap(~Year)+geom_smooth(method="lm")
-ggsave(filename=here("Poster/poll_distance_laurentian.png", dpi=300))
+#ggsave(filename=here("Poster/poll_distance_laurentian.png", dpi=300))
 #Which party did better in advance polls
 # Calculate change in vote share
 sudbury_polls %>% 
@@ -140,5 +134,5 @@ sudbury_polls %>%
   ggplot(., aes(x=distance, y=delta))+
   geom_point()+geom_smooth(method="lm", se=F)+
   labs(x="Distance From Laurentian University", y="Change in PC Vote Share")
-ggsave(here("Poster/distance_laurentian.png"),dpi=300, width=10, height=8)
+#ggsave(here("Poster/distance_laurentian.png"),dpi=300, width=10, height=8)
 

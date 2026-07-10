@@ -61,7 +61,7 @@ northern_tongfen %>%
   mutate(error_percent=((population-population_real)/population_real)*100) %>% 
   ggplot(., aes(y=fct_reorder(ENGLISH_NA, error_percent), x=error_percent))+geom_col()+
   labs(x="Percent Error", y="District")
-
+ggsave(here("Plots/tongfen_diagnostic.png"))
 
 
 #Get 2011 Census DAta

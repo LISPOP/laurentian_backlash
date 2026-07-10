@@ -35,6 +35,7 @@ data_northern<-dataprep(foo=subset(pc, Year>2017),
 
 mod_northern<-synth(data_northern)
 mod_northern
+summary(mod_northern)
 #What are the weights of the controls?
 northern_tab<-synth.tab(mod_northern, data_northern)
 northern_tab
@@ -62,14 +63,15 @@ pc %>%
   filter(., District=="Sudbury"&Year>2017) %>% 
   select(Year, Percent) %>% 
   mutate(Group=rep("Sudbury", 2))->sudbury_results
-synthetic_results_northern %>% 
-  bind_rows(sudbury_results) %>% 
-  bind_rows(., control_results) %>% 
-  ggplot(., aes(x=as.factor(Year), 
-                y=Percent, 
-                fill=fct_relevel(Group, "Control", "Synthetic","Sudbury")))+
-  geom_col(position="dodge")+labs(fill="Group", x="Election")+
-  scale_fill_manual(values=c("darkblue", "lightblue", "cyan"))+theme(legend.position="bottom")
+# synthetic_results_northern %>% 
+#   bind_rows(sudbury_results) %>% 
+#   bind_rows(., control_results) %>% 
+#   ggplot(., aes(x=as.factor(Year), 
+#                 y=Percent, 
+#                 fill=fct_relevel(Group, "Control", "Synthetic","Sudbury")))+
+#   geom_col(position="dodge")+labs(fill="Group", x="Election")+
+#   scale_fill_manual(values=c("darkblue", "lightblue", "cyan"))+theme(legend.position="bottom")
+#ggsave(filename=here("Poster/synthetic_control.png"), width=12,height=8)
 # data_neighbours<-dataprep(foo=subset(pc, Year>2017), 
 #                            predictors=c("francophones_pct", "mining_pct","certificate_pct", "income", "phds_pct", "density", "first_nations_pct", "age"),
 #                            time.predictors.prior=2018,
