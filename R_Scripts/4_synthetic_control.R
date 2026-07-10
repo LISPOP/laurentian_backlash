@@ -13,6 +13,17 @@ pc<-as.data.frame(pc)
 # university towns as controls
 # Geographic neigbhours as controls
 
+
+# on 
+on %>% 
+  #group_by(ElectoralDistrictName) %>% 
+  summarize(avg=mean(francophones_pct, na.rm = TRUE), sd=sd(francophones_pct, na.rm = TRUE))
+0.016+0.065
+pc %>% 
+  filter(francophones_pct>0.081) %>% 
+  distinct(District) %>% 
+  filter(District!="Sudbury")->francophones
+
 # neighbouring districts
 # Select unchanged northern boundaries
 pc %>% 

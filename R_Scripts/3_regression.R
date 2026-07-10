@@ -6,6 +6,42 @@
 source("R_Scripts/3_merge_northern_non_northern.R")
 # Rename District
 
+
+#This deals with the FED variable which is stored as characters
+#Brynn, this is what you did, assigning the FED codes to each provincial district
+# in Ontario
+on$FED<-as.character(on$FED)
+
+#This merges the northern demographicdata data into the `on` dataframe that Brynn and Nicole constructed
+# it effectively takes the demographic statistics for northern ridings
+# that have been estimated in the script 2_get_northern_demographics
+# and merges those statistics to the `on` object
+names(on_da_tongfen)
+
+#I have waited a long time to do this. 
+# This is the object created by the tongfen procedure
+on_da_tongfen %>% 
+  #pick out just these key variables
+  select(ED_ID, ENGLISH_NA, Population_source, francophones:first_nations) %>% 
+  #Drop the geometry e.g. the boudnaries of each district
+  st_drop_geometry() %>% 
+  #Now join it to `on` matching the EDID variable in on_da_tongfen
+  # with the ElectoralDistrictNumber variable in `on`
+  right_join(., on, by=c("ENGLISH_NA"="ElectoralDistrictName"))->on
+#Check
+names(on)
+head(on)
+#view(on)
+#We are now missing the non_northern_data
+# This was pulled directly from Statistics Canada in 2_get_non_northern_demographics.R
+#This drops a variable we don't need
+non_northern_data %>% 
+  select(-DGUID)->non_northern_data
+
+#This renames teh population variable in `on` in order to match
+# the population variable in the non_northern data
+names(on)
+
 on %>% 
   rename(District=ElectoralDistrictName,Year=Date)->on
 #This code is a check that our non_northern census data
