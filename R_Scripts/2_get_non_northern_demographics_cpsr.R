@@ -166,6 +166,17 @@ non_northern_data %>%
 non_northern_data %>%
   mutate(ED_ID=as.numeric(str_sub(FED, -3)))->non_northern_data
 
+#Bring in the riding name for the non-northern ridings. Joining by ED_ID (rather than fed_code)
+#for the same reliability reason as above; fedcreate==2013 keeps this to the current boundaries,
+#matching the scope of the ED_ID join used downstream in 3_merge_northern_non_northern_cpsr.R.
+on %>%
+  filter(fedcreate==2013) %>%
+  distinct(ElectoralDistrictNumber, ElectoralDistrictName) ->on_names_2013
+
+non_northern_data %>%
+  left_join(on_names_2013, by=c("ED_ID"="ElectoralDistrictNumber")) %>%
+  rename(Name=ElectoralDistrictName)->non_northern_data
+
 #Combine with the northern demographics (built via the tongfen estimation in
 #2_get_northern_demographics_cpsr.R) into a single province-wide demographics table keyed on ED_ID.
 #`northern` is left out here - `on` already carries its own reliable northern flag from the
@@ -179,11 +190,4 @@ on_da_tongfen %>%
          `Average Income`=average_household_income, Age=average_age,
          `Spending 30% or more of income on shelter costs`=hh_30) %>%
   bind_rows(non_northern_data)->on_demographics
-
-#Need to get the ED_ID
-
-on %>% 
-  filter(Date==2022) %>% 
-  select(ElectoralDistrictName,ElectoralDistrictNumber, fed_code) %>% 
-  left_join(., non_northern_data,by=join_by("fed_code"=="FED")) %>% view()
 
